@@ -1,5 +1,4 @@
 import {Timestamp} from "@firebase/firestore";
-import exp from "node:constants";
 
 export interface UserInterface {
     uid: string,
@@ -11,12 +10,26 @@ export interface UserInterface {
 
 export interface MessageInterface {
     text: string,
-    timestamp: Timestamp
+    timestamp: Timestamp,
+    file?: FileInterface,
+    uid: string,
+    displayName: string,
+    photoURL: string,
+    edited?: boolean
+}
+
+export interface FileInterface {
+    size: number;
+    url: string,
+    type: "file" | "image",
+    name: string
 }
 
 export interface RequestInterface {
     senderID: string,
     recipientID: string,
     senderDisplayName: string,
-    recipientDisplayName: string
+    recipientDisplayName: string,
+    senderPhotoURL: string,
+    recipientPhotoURL: string
 }

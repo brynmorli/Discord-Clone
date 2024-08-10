@@ -20,14 +20,15 @@ import {
 } from "@firebase/firestore";
 import {useCollection, useCollectionData} from "react-firebase-hooks/firestore";
 import {RequestInterface, UserInterface} from "@/app/lib/interfaces";
+import RequestCard from "@/components/RequestCard";
 
 export default function Home() {
     const [user, loading] = useAuthState(auth);
     const [email, setEmail] = useState("");
-    const [incomingRequests] = useCollectionData(collection(firestore, "requests"),
-        where("recipientID", "==", user?.uid!));
-    const [outgoingRequests] = useCollectionData(collection(firestore, "requests"),
-        where("senderID", "==", user?.uid!));
+    const [incomingRequests] = useCollectionData(query(collection(firestore, "requests"),
+        where("recipientID", "==", user?.uid!)));
+    const [outgoingRequests] = useCollectionData(query(collection(firestore, "requests"),
+        where("senderID", "==", user?.uid!)));
     const sendRequest = async (e: FormEvent) => {
         e.preventDefault();
         const userData= query(collection(firestore, "users"), where("email", "==", email));
@@ -36,46 +37,50 @@ export default function Home() {
             console.log("Email does not exist");
             return
         }
-        const {uid: recipientID, displayName: recipientDisplayName} = data.docs[0].data() as UserInterface;
-        const {uid: senderID, displayName: senderDisplayName} = user!;
+        const {uid: recipientID, displayName: recipientDisplayName,photoURL: recipientPhotoURL} = data.docs[0].data() as UserInterface;
+        const {uid: senderID, displayName: senderDisplayName, photoURL: senderPhotoURL} = user!;
         const docData = {
             senderID,
             senderDisplayName,
             recipientID,
-            recipientDisplayName
+            recipientDisplayName,
+            senderPhotoURL,
+            recipientPhotoURL
         } as RequestInterface;
         await setDoc(doc(firestore, "requests", '${senderId}-${recipientID}'), docData);
     }
-    const acceptRequest = async (senderID: string, recipientID :string) => {
-        await deleteDoc(doc(firestore, "requests", `${senderID}-${recipientID}`));
-        await updateDoc(doc(firestore, "users"), senderID, {friends: arrayUnion(recipientID)});
-        await updateDoc(doc(firestore, "users"), senderID, {friends: arrayUnion(senderID)});
-    }
 
     return (
-        <article className="h-screen flex flex-col">
+        <article className="h-screen flex flex-col space-x-2 content-start w-3/4">
+            <div className="text-white text-2xl pt-4 px-4">
+                Add friend
+            </div>
+            <div className="text-tertiary-text text-base p-1/2 px-2">
+                Enter email below
+            </div>
             <form onSubmit={(e) => sendRequest(e)}>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                       className="bg-tertiary outline-none text-white p-2 m-2 rounded w-80"
+                        placeholder="Type email here"/>
 
-                <button className="bg-blurple"> Accept request </button>
+                <button className="bg-blurple p-2 m-2 rounded"> Send request</button>
             </form>
-            <h3> Outgoing invites </h3>
-            {outgoingRequests?.map(data => {
-                const{recipientDisplayName, recipientID} = data as RequestInterface;
+            <h3 className="text-lg mt-2 pl-2">
+                Outgoing invites
+            </h3>
+            {outgoingRequests?.map((data, i) => {
+                const info = data as RequestInterface;
                 return (
-                    <p key={recipientID}>
-                        You sent {recipientDisplayName} a friend request!
-                    </p>
+                    <RequestCard key={i} info={info} outgoing={true}/>
                 );
             })}
-            <h3> Incoming invites </h3>
-            {incomingRequests?.map(data => {
-                const{senderDisplayName, senderID, recipientID} = data as RequestInterface;
+            <h3 className="text-lg mt-2 pl-2">
+                Incoming invites
+            </h3>
+            {incomingRequests?.map((data, i) => {
+                const info = data as RequestInterface;
                 return (
-                    <p key={senderID}>
-                        {senderDisplayName} sent you a friend request!
-                        <Button text="Accept request" onClick={() => acceptRequest(senderID, recipientID)}/>
-                    </p>
+                    <RequestCard key={i} info={info} outgoing={false}/>
                 );
             })}
         </article>

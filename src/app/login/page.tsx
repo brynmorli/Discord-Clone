@@ -5,7 +5,6 @@ import Button from "@/components/Button";
 import {useRouter} from "next/navigation";
 import {doc, setDoc} from "@firebase/firestore";
 import {UserInterface} from "@/app/lib/interfaces";
-
 export default function Home() {
     const [signInWithGoogle, user, loading, error] = useSignInWithGoogle(auth)
     const router = useRouter();
@@ -18,7 +17,7 @@ export default function Home() {
             photoURL,
             email
         } as UserInterface;
-        await setDoc(doc(firestore, "users", uid), docData);
+        await setDoc(doc(firestore, "users", uid), docData, {merge: true});
         if (res) {
             router.push("/");
         }

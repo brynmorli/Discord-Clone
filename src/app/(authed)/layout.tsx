@@ -14,9 +14,9 @@ export default function AuthLayout({children,}: Readonly<{ children: React.React
         if(!user && !loading) {
             router.push('/login')
         }
-    }, [loading, user, router])
+    }, [loading, router, user])
 
-    return (!loading && user) && <main className="flex">
+    return (!loading && user) && <main className="flex min-h-screen flex-row items-center justify-between">
         <Sidebar/>
         {children}
     </main>;
